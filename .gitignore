@@ -1,2 +1,42 @@
 *.rbc
 *.fyc
+
+# Build outputs
+[Bb]in/
+[Oo]bj/
+artifacts/
+
+# Visual Studio / IDE
+.vs/
+*.user
+*.userosscache
+*.suo
+*.rsuser
+*.sln.docstates
+*.vcxproj.user
+*.csproj.user
+.idea/
+.vscode/
+
+# Rider / ReSharper / temporary files
+_ReSharper*/
+*.DotSettings.user
+
+# Test / coverage output
+TestResults/
+coverage/
+CoverageReport/
+*.coverage
+*.coveragexml
+*.opencover.xml
+*.trx
+
+# NuGet / package artifacts
+*.nupkg
+*.snupkg
+packages/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
