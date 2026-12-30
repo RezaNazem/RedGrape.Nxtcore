@@ -4,6 +4,11 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <PackageVersion>1.0.0</PackageVersion>
+        <PackageId>RedGrape.NxtCore.Common</PackageId>
+        <Title>RedGrape.NxtCore.Common</Title>
+        <Authors>RedGrape</Authors>
+        <Description>RedGrape.NxtCore.Common library</Description>
     </PropertyGroup>    
 
 </Project>
