@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           $title = "${{ github.event.head_commit.message }}"
-          $csprojPath = "working/RedGrape.Templates.csproj"
+          $csprojPath = "RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj"
 
           [xml]$project = Get-Content $csprojPath
           $versionNode = $project.SelectSingleNode("//PackageVersion")
@@ -61,39 +61,27 @@ jobs:
           Write-Host "Current version: $currentVersionText"
           Write-Host "Next version: $nextVersion"
 
-      - name: Update README version rules
-        shell: pwsh
-        run: |
-          $readmePath = "README.md"
-          $content = Get-Content $readmePath -Raw
-          $currentVersion = (Select-String -Path "working/RedGrape.Templates.csproj" -Pattern '<PackageVersion>(.*?)</PackageVersion>').Matches[0].Groups[1].Value
-
-          $content = $content -replace 'for example `1\.1\.1` → `1\.1\.2`', 'for example `1.1.1` → `1.1.2`'
-          $content = $content -replace 'for example `1\.1\.1` → `1\.2\.0`', 'for example `1.1.1` → `1.2.0`'
-          $content = $content -replace 'for example `1\.1\.1` → `2\.0\.0`', 'for example `1.1.1` → `2.0.0`'
-          Set-Content -Path $readmePath -Value $content
-
       - name: Commit version bump
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          [xml]$project = Get-Content "working/RedGrape.Templates.csproj"
+          [xml]$project = Get-Content "RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj"
           $version = $project.SelectSingleNode("//PackageVersion").InnerText
 
-          git add working/RedGrape.Templates.csproj README.md
+          git add RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj
           git commit -m "bump template version $version"
           git push origin HEAD:main
 
       - name: Restore template package
-        run: dotnet restore working/RedGrape.Templates.csproj
+        run: dotnet restore RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj
 
       - name: Build template package
-        run: dotnet build working/RedGrape.Templates.csproj -c Release --no-restore
+        run: dotnet build RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj -c Release --no-restore
 
       - name: Pack template package
-        run: dotnet pack working/RedGrape.Templates.csproj -c Release --no-build
+        run: dotnet pack RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj -c Release --no-build
 
       - name: NuGet login (OIDC)
         uses: NuGet/login@v1
@@ -104,13 +92,13 @@ jobs:
       - name: Publish package to NuGet
         shell: pwsh
         run: |
-          $package = Get-ChildItem -Path "working/bin/Release" -Filter "RedGrape.Templates.*.nupkg" |
+          $package = Get-ChildItem -Path "RedGrape.NxtCore.Common/bin/Release" -Filter "RedGrape.NxtCore.Common.*.nupkg" |
             Where-Object { $_.Name -notlike "*.symbols.nupkg" } |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 1
 
           if (-not $package) {
-            throw "No NuGet package found in working/bin/Release."
+            throw "No NuGet package found in RedGrape.NxtCore.Common/bin/Release."
           }
 
           dotnet nuget push $package.FullName `
