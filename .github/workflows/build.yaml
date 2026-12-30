@@ -8,7 +8,7 @@ on:
 jobs:
   release:
     if: ${{ !startsWith(github.event.head_commit.message, 'bump template version ') }}
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
 
     permissions:
       contents: write
@@ -92,7 +92,7 @@ jobs:
       - name: Publish package to NuGet
         shell: pwsh
         run: |
-          $package = Get-ChildItem -Path "RedGrape.NxtCore.Common/bin/Release" -Filter "RedGrape.NxtCore.Common.*.nupkg" |
+          $package = Get-ChildItem -Path "RedGrape.NxtCore.Common/bin/Release" -Filter "RedGrape.NxtCore.Common.*.nupkg" -Recurse |
             Where-Object { $_.Name -notlike "*.symbols.nupkg" } |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 1
