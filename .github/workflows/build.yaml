@@ -7,7 +7,7 @@ on:
 
 jobs:
   release:
-    if: ${{ !startsWith(github.event.head_commit.message, 'bump template version ') }}
+    if: ${{ !startsWith(github.event.head_commit.message, 'bump version ') }}
     runs-on: ubuntu-latest
 
     permissions:
@@ -29,34 +29,57 @@ jobs:
       - name: Calculate release version
         shell: pwsh
         run: |
-          $title = "${{ github.event.head_commit.message }}"
+          $commits = @(git log --format="%H%x09%s" $env:GITHUB_SHA)
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not read commit history."
+          }
+
+          $previousBumpIndex = -1
+          for ($index = 0; $index -lt $commits.Count; $index++) {
+            $commitMessage = ($commits[$index] -split "`t", 2)[1]
+            if ($commitMessage -match '^bump version \d+\.\d+\.\d+$') {
+              $previousBumpIndex = $index
+              break
+            }
+          }
+
+          if ($previousBumpIndex -gt 0) {
+            $commitsToInspect = $commits[0..($previousBumpIndex - 1)]
+          }
+          elseif ($previousBumpIndex -eq 0) {
+            $commitsToInspect = @()
+          }
+          else {
+            $commitsToInspect = $commits
+          }
+
+          $messages = @($commitsToInspect | ForEach-Object { ($_ -split "`t", 2)[1] })
           $csprojPath = "RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj"
 
-          [xml]$project = Get-Content $csprojPath
-          $versionNode = $project.SelectSingleNode("//PackageVersion")
+          $project = New-Object System.Xml.XmlDocument
+          $project.PreserveWhitespace = $true
+          $project.Load((Resolve-Path $csprojPath))
+          $versionNode = $project.SelectSingleNode("//Version")
 
           if (-not $versionNode) {
-            throw "PackageVersion element was not found in $csprojPath."
+            throw "Version element was not found in $csprojPath."
           }
 
           $currentVersionText = $versionNode.InnerText
           $currentVersion = [version]$currentVersionText
 
-          if ($title -match '^(feat!)(:|\(|\s|$)') {
+          if ($messages | Where-Object { $_.StartsWith("feat!", [StringComparison]::Ordinal) } | Select-Object -First 1) {
             $nextVersion = [version]::new($currentVersion.Major + 1, 0, 0)
           }
-          elseif ($title -match '^feat(:|\(|\s|$)') {
+          elseif ($messages | Where-Object { $_.StartsWith("feat", [StringComparison]::Ordinal) } | Select-Object -First 1) {
             $nextVersion = [version]::new($currentVersion.Major, $currentVersion.Minor + 1, 0)
           }
-          elseif ($title -match '^fix(:|\(|\s|$)') {
-            $nextVersion = [version]::new($currentVersion.Major, $currentVersion.Minor, $currentVersion.Build + 1)
-          }
           else {
-            throw "Commit message must start with fix, feat, or feat!."
+            $nextVersion = [version]::new($currentVersion.Major, $currentVersion.Minor, $currentVersion.Build + 1)
           }
 
           $versionNode.InnerText = $nextVersion.ToString()
-          $project.Save((Resolve-Path $csprojPath))
+          $project.Save((Resolve-Path $csprojPath).Path)
 
           Write-Host "Current version: $currentVersionText"
           Write-Host "Next version: $nextVersion"
@@ -68,40 +91,43 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           [xml]$project = Get-Content "RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj"
-          $version = $project.SelectSingleNode("//PackageVersion").InnerText
+          $version = $project.SelectSingleNode("//Version").InnerText
 
           git add RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj
-          git commit -m "bump template version $version"
+          git commit -m "bump version $version"
           git push origin HEAD:main
 
-      - name: Restore template package
-        run: dotnet restore RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj
+      - name: Restore projects
+        run: dotnet restore RedGrape.Nxtcore.sln
 
-      - name: Build template package
-        run: dotnet build RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj -c Release --no-restore
+      - name: Build projects
+        run: dotnet build RedGrape.Nxtcore.sln -c Release --no-restore
 
-      - name: Pack template package
-        run: dotnet pack RedGrape.NxtCore.Common/RedGrape.NxtCore.Common.csproj -c Release --no-build
+      - name: Pack projects
+        run: dotnet pack RedGrape.Nxtcore.sln -c Release --no-build --output artifacts
 
-      - name: NuGet login (OIDC)
-        uses: NuGet/login@v1
-        id: login
-        with:
-          user: ${{ secrets.NUGET_USERNAME }}
-
-      - name: Publish package to NuGet
+      - name: Publish packages to NuGet
         shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
         run: |
-          $package = Get-ChildItem -Path "RedGrape.NxtCore.Common/bin/Release" -Filter "RedGrape.NxtCore.Common.*.nupkg" -Recurse |
-            Where-Object { $_.Name -notlike "*.symbols.nupkg" } |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -First 1
-
-          if (-not $package) {
-            throw "No NuGet package found in RedGrape.NxtCore.Common/bin/Release."
+          if (-not $env:NUGET_API_KEY) {
+            throw "The NUGET_API_KEY GitHub Actions secret is required."
           }
 
-          dotnet nuget push $package.FullName `
-            --source https://api.nuget.org/v3/index.json `
-            --api-key ${{ steps.login.outputs.NUGET_API_KEY }} `
-            --skip-duplicate
+          $packages = @(Get-ChildItem -Path "artifacts" -Filter "*.nupkg" |
+            Where-Object { $_.Name -notlike "*.symbols.nupkg" })
+
+          if ($packages.Count -eq 0) {
+            throw "No NuGet packages were created in artifacts."
+          }
+
+          foreach ($package in $packages) {
+            dotnet nuget push $package.FullName `
+              --source https://api.nuget.org/v3/index.json `
+              --api-key $env:NUGET_API_KEY `
+              --skip-duplicate
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to publish $($package.Name) to NuGet."
+            }
+          }
