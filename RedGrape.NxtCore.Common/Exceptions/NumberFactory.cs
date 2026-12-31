@@ -1,4 +1,4 @@
-namespace RedGrape.NxtCore.Common.Exceptions.Factory;
+namespace RedGrape.NxtCore.Common.Exceptions;
 
 internal class NumberFactory : INumberExceptions
 {

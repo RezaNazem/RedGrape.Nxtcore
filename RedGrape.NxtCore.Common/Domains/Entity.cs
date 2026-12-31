@@ -1,4 +1,4 @@
-﻿using RedGrape.NxtCore.Common.Exceptions.Factory;
+﻿using RedGrape.NxtCore.Common.Exceptions;
 
 namespace RedGrape.NxtCore.Common.Domains;
 

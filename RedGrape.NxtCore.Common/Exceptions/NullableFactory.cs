@@ -1,6 +1,4 @@
-using RedGrape.NxtCore.Common.Exceptions;
-
-namespace RedGrape.NxtCore.Common.Exceptions.Factory;
+namespace RedGrape.NxtCore.Common.Exceptions;
 
 internal class NullableFactory : INullableExceptions
 {
