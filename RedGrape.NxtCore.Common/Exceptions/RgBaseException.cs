@@ -23,5 +23,9 @@
 
         public int ErrorCode { get; private set; }
         public Guid Guid { get; private set; }
+        
+        
+        
+        
     }
 }
