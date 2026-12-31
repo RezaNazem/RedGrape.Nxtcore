@@ -121,6 +121,10 @@ jobs:
             throw "NuGet OIDC login did not provide an API key."
           }
 
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
+            throw "NuGet OIDC login did not provide an API key."
+          }
+
           $packages = @(Get-ChildItem -Path "artifacts" -Filter "*.nupkg" |
             Where-Object { $_.Name -notlike "*.symbols.nupkg" })
 
