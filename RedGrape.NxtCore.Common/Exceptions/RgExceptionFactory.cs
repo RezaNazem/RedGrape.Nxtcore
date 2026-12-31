@@ -1,6 +1,6 @@
-﻿namespace RedGrape.NxtCore.Common.Exceptions.Factory;
+﻿namespace RedGrape.NxtCore.Common.Exceptions;
 
-internal static class RgExceptionFactory
+public static class RgExceptionFactory
 {
     private static IStringExceptions? _stringExceptions;
     private static INullableExceptions? _nullableExceptions;
