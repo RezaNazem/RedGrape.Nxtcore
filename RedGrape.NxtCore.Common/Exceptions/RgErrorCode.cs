@@ -1,6 +1,6 @@
 ﻿namespace RedGrape.NxtCore.Common.Exceptions
 {   
-    public class RedGrapeErrorCode
+    public abstract class RgErrorCode
     {
         public const int unknown = 1000;
         public const int is_null = 1001;
