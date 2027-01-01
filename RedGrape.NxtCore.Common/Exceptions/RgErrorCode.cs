@@ -2,9 +2,12 @@
 {   
     public abstract class RgErrorCode
     {
-        public const int unknown = 1000;
-        public const int is_null = 1001;
-        public const int string_small_than = 1002;
-        public const int not_found_encryptor_config = 1003;
+        
+        public const int Unknown = 1000;
+        public const int IsNull = 1001;
+        public const int StringSmallThan = 1002;
+        public const int StringSmallOrEqualThan = 1005;
+        public const int NotFoundEncryptorConfig = 1003;
+        public static int OutOfBounds = 1004;
     }
 }

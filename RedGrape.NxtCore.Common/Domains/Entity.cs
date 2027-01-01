@@ -1,10 +1,20 @@
 ﻿using RedGrape.NxtCore.Common.Exceptions;
+using static RedGrape.NxtCore.Common.Exceptions.RgThrow;
 
 namespace RedGrape.NxtCore.Common.Domains;
 
-public class Entity(IKey id) : IEntity , IEquatable<Entity>
+public class Entity : IEntity , IEquatable<Entity>
 {
-    public IKey Id { get; } = id ?? throw RgExceptionFactory.Nullable().IsNull();
+
+    public Entity(IKey? id)
+    {
+        if (id is null)  
+            RgThrow.Nullable.IsNull(nameof(id), id); 
+        
+        Id = id;
+    }
+    
+    public IKey Id { get; } 
 
 
     public bool Equals(Entity? other)
